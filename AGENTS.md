@@ -10,7 +10,25 @@ at `/mcp`, with gateway-mcp mutual TLS enrollment, inventory API integration
 (bearer token or mTLS auto-enrollment), embedded and hot-reloaded prompt
 templates, gateway template management API, file export relay, write-tool
 approval preview handshake, and a downstream REST/TLS client with configurable
-cipher profiles (modern default + legacy appliance support).
+cipher profiles (modern default + legacy appliance support). The build plan is
+`docs/plan/build-plan.md`; the layout rules are
+`docs/plan/project-layout-standard.md`.
+
+**Starting a session:** read `docs/plan/handoff.md` (where the current phase
+stands and what is next) before anything else. Work goes issue by issue; each
+ends at a checkpoint: PR merged with CI green, `docs/plan/handoff.md` updated
+in that PR, and a note that the context can be cleared. A new session needs
+only this file, the current phase in `docs/plan/build-plan.md`, and
+`docs/plan/handoff.md`.
+
+**Progress checklist:** `docs/plan/progress-checklist.md` tracks every phase's
+items and substeps. Update it twice per item. When you start one, append
+`(started YYYY-MM-DD)` to its line in the branch's first commit. When it is
+done, tick it (`[x]`), drop the started marker, and add the issue or PR number
+in the PR that finishes it. When every substep under a parent is ticked, tick
+the parent too, and keep the summary table at the top in step with the phase's
+status. Add a line for any new issue or follow-up under its phase, or under
+"Open items outside the phase lists" if it belongs to no phase.
 
 | Path | What |
 | --- | --- |
@@ -23,6 +41,8 @@ cipher profiles (modern default + legacy appliance support).
 | `internal/server/` | MCP server, tools, Streamable HTTP + auth verifier, logging, prompts, template API wiring, exports, write/preview guard |
 | `templates/` | Built-in Markdown prompt templates embedded into the binary via `//go:embed` |
 | `custom_templates/` | Local custom prompt template folder (git-ignored except `README.txt`) |
+| `api-docs/` | Downstream product API documentation and OpenAPI/Swagger specifications (excluded from Docker image) |
+| `docs/plan/` | Phased build plan, session handoff, progress checklist, and project layout standard |
 
 <!-- template-bootstrap:start -->
 **This repository is a GitHub template.** In a new copy, run `go run ./tools/rename github.com/you/my-mcp` once. It

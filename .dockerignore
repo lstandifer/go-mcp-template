@@ -1,5 +1,7 @@
 .git
 *.md
+docs
+api-docs
 targets*.json
 /go-mcp-template
 /go-mcp-template.exe

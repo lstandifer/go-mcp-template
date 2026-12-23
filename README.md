@@ -53,6 +53,8 @@ go run ./tools/rename github.com/you/my-mcp custom-name
 │   └── templatehost/             Gateway-only /templates CRUD API confined with os.Root
 ├── templates/                    Built-in Markdown prompt templates embedded via //go:embed
 ├── custom_templates/             Local custom templates folder (git-ignored except README.txt)
+├── api-docs/                     Downstream product API docs and OpenAPI/Swagger specs
+├── docs/plan/                    Phased build plan, session handoff, progress checklist, and layout standard
 ├── targets.example.json          Example standalone target configuration
 ├── .env.example                  Documented environment variables
 ├── Dockerfile                    Multi-stage non-root Alpine container image
