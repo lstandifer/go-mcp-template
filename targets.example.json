@@ -1,0 +1,23 @@
+{
+  "targets": [
+    {
+      "name": "target01",
+      "host": "target01.example.org",
+      "region": "us-west",
+      "group": "group-a",
+      "username": "mcp-read",
+      "password_env": "TARGET1_PASSWORD",
+      "skip_verify": true
+    },
+    {
+      "name": "target02",
+      "host": "target02.example.org",
+      "region": "us-west",
+      "group": "group-b",
+      "username": "mcp-read",
+      "password_env": "TARGET2_PASSWORD",
+      "ca_cert_file": "/etc/go-mcp-template/target02.pem",
+      "legacy_tls": false
+    }
+  ]
+}

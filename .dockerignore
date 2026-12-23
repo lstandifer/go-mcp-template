@@ -1,0 +1,12 @@
+.git
+*.md
+targets*.json
+/go-mcp-template
+/go-mcp-template.exe
+/bin
+/dist
+# The built-in prompt templates are embedded in the binary.
+!templates/*.md
+
+# Custom templates live on a mounted volume at run time, never baked into the image.
+custom_templates

@@ -1,0 +1,40 @@
+version: 2
+
+# One release per tag, carrying a binary per platform:
+# go-mcp-template_<version>_<os>_<arch>, plus checksums.txt.
+project_name: go-mcp-template
+
+builds:
+  - id: go-mcp-template
+    main: .
+    binary: go-mcp-template
+    flags:
+      - -trimpath
+    # Stamped with the tag (v0.1.0), the same string the image's
+    # --build-arg VERSION stamps, so both report one version.
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Tag }}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+      - darwin
+      - windows
+    goarch:
+      - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64
+
+archives:
+  - formats: ["binary"]
+    name_template: "go-mcp-template_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+
+checksum:
+  name_template: "checksums.txt"
+
+release:
+  draft: false
+  replace_existing_artifacts: true

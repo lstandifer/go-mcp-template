@@ -1,0 +1,99 @@
+# go-mcp-template over Streamable HTTP at http://localhost:8091/mcp.
+#
+#   cp .env.example .env   # set INVENTORY_API_SERVER, or a targets file, and GO_MCP_TEMPLATE_TOKEN
+#   docker compose up -d --build
+#
+# Callers send "Authorization: Bearer <GO_MCP_TEMPLATE_TOKEN>", acting with
+# INVENTORY_BEARER_TOKEN, or with the inventory, an "inv_..." key of their own,
+# so the inventory decides per caller.
+services:
+  go-mcp-template:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${TAG:-dev}
+    image: ghcr.io/lstandifer/go-mcp-template:${TAG:-latest}
+    container_name: ${CONTAINER_NAME:-go-mcp-template}
+    hostname: ${CONTAINER_NAME:-go-mcp-template}
+    restart: unless-stopped
+    networks:
+      - gateway-mcp
+      - inventory-api
+    ports:
+      - "${GO_MCP_TEMPLATE_PORT:-8091}:8091"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # Fixed inside the container so the port mapping above always matches;
+      # change the host side with GO_MCP_TEMPLATE_PORT instead.
+      - GO_MCP_TEMPLATE_LISTEN=:8091
+      # Target file, for running without the inventory (set this or INVENTORY_API_SERVER, not both)
+      - GO_MCP_TEMPLATE_CONFIG=${GO_MCP_TEMPLATE_CONFIG:-}
+      # HTTP MCP client bearer token (protects /mcp)
+      - GO_MCP_TEMPLATE_TOKEN=${GO_MCP_TEMPLATE_TOKEN:-}
+      # Only for callers that reach this server directly (not through
+      # gateway-mcp, which relays exported files itself): the address they reach
+      # it at, for export download links, e.g. http://localhost:8091
+      - GO_MCP_TEMPLATE_PUBLIC_URL=${GO_MCP_TEMPLATE_PUBLIC_URL:-}
+      # Maximum tool result size in bytes before truncation (defaults to 1,000,000 / 1 MB)
+      - GO_MCP_TEMPLATE_MAX_RESULT=${GO_MCP_TEMPLATE_MAX_RESULT:-1000000}
+      # Inventory api server. Point at the HTTPS front door without INVENTORY_BEARER_TOKEN
+      # to authenticate automatically via mTLS client certificate enrollment.
+      - INVENTORY_API_SERVER=${INVENTORY_API_SERVER:-}
+      - INVENTORY_API_PORT=${INVENTORY_API_PORT:-}
+      - INVENTORY_BEARER_TOKEN=${INVENTORY_BEARER_TOKEN:-${INVENTORY_API_KEY:-}}
+      - INVENTORY_SKIP_TLS_VERIFY=${INVENTORY_SKIP_TLS_VERIFY:-false}
+      - INVENTORY_CA_FILE=${INVENTORY_CA_FILE:-}
+      - INVENTORY_IDENTITY_DIR=/var/lib/go-mcp-template/identity
+      # Gateway mTLS (opt-in): enroll with gateway-mcp, and once an admin
+      # approves it there, serve the gateway on :8443 with mutual TLS - no
+      # GO_MCP_TEMPLATE_TOKEN needed for the gateway. The port is reached on the
+      # go-mcp-template_gateway-mcp network only; it is not published.
+      - GATEWAY_ENROLL_URL=${GATEWAY_ENROLL_URL:-}
+      - GATEWAY_SERVER_NAME=${GATEWAY_SERVER_NAME:-go-mcp-template}
+      - GATEWAY_CA_FINGERPRINT=${GATEWAY_CA_FINGERPRINT:-}
+      - GATEWAY_TLS_LISTEN=:8443
+      - GATEWAY_TLS_DIR=/var/lib/go-mcp-template/gateway-tls
+    volumes:
+      # Persistent mTLS client certificate and private key (survives container restarts)
+      - go-mcp-template-identity:/var/lib/go-mcp-template/identity
+      # Gateway mTLS key, certificate and the gateway CA (survive restarts, so
+      # the approval does too)
+      - go-mcp-template-gateway-tls:/var/lib/go-mcp-template/gateway-tls
+      # Custom templates, kept across updates. The gateway creates, edits and
+      # deletes them over mutual TLS (its Templates page); see README.
+      - go-mcp-template-custom-templates:/var/lib/go-mcp-template/custom_templates
+      # Persistent server state (e.g. prepared changes, backups)
+      - go-mcp-template-state:/var/lib/go-mcp-template/state
+      # Mount a standalone target file (read-only) and set GO_MCP_TEMPLATE_CONFIG=/etc/go-mcp-template/targets.json
+      # - ./targets.json:/etc/go-mcp-template/targets.json:ro
+    # It writes only to the volumes above: exported files are held in memory for 15 minutes.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8091/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+# go-mcp-template's own networks, created by docker compose up. Connect gateway-mcp
+# to go-mcp-template_gateway-mcp and the inventory api to go-mcp-template_inventory-api
+# so they can reach it (docker network connect, or list them as external
+# networks in those stacks).
+networks:
+  gateway-mcp:
+    name: go-mcp-template_gateway-mcp
+  inventory-api:
+    name: go-mcp-template_inventory-api
+
+volumes:
+  go-mcp-template-identity:
+  go-mcp-template-gateway-tls:
+  go-mcp-template-custom-templates:
+  go-mcp-template-state:

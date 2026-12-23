@@ -1,0 +1,44 @@
+name: Release reminder
+
+# Images and binaries are published only from v* tags (release.yml), so a push
+# to main that no tag points at is tested but not released. This says so, as a
+# warning on the run and in its summary, with the command for the next tag.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-reminder
+  cancel-in-progress: true
+
+jobs:
+  untagged:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check that main is released
+        run: |
+          summary() { printf '%s\n' "$@" >> "$GITHUB_STEP_SUMMARY"; }
+          last=$(git describe --tags --abbrev=0 --match 'v*' HEAD 2>/dev/null || true)
+          if [ -z "${last}" ]; then
+            cmd="git tag -a v0.1.0 -m 'Release v0.1.0' && git push origin v0.1.0"
+            echo "::warning title=Not released::No v* tag yet, so nothing has been released. Push one: ${cmd}"
+            summary "### Not released" "" "No \`v*\` tag yet. Push one to publish a release:" "" '```sh' "${cmd}" '```'
+            exit 0
+          fi
+          ahead=$(git rev-list --count "${last}..HEAD")
+          if [ "${ahead}" -eq 0 ]; then
+            echo "main is released as ${last}."
+            summary "main is released as \`${last}\`."
+            exit 0
+          fi
+          next=$(echo "${last}" | awk -F. -v OFS=. '{ $NF = $NF + 1; print }')
+          cmd="git tag -a ${next} -m 'Release ${next}' && git push origin ${next}"
+          echo "::warning title=Not released::main is ${ahead} commit(s) ahead of ${last} and is not released; images are built only from tags. Push a tag: ${cmd}"
+          summary "### Not released" "" "main is **${ahead}** commit(s) ahead of \`${last}\`. Images and binaries are built only from tags, so these commits are not released yet:" "" '```' "$(git log --oneline --no-decorate "${last}..HEAD" | head -n 20)" '```' "" "Push the next tag to release them (or a minor/major bump if it fits):" "" '```sh' "${cmd}" '```'

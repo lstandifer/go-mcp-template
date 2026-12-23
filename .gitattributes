@@ -1,0 +1,26 @@
+# Normalise line endings so the repo stays consistent across platforms.
+# Without this, cloning on Windows can rewrite files to CRLF and break tools
+# that require LF — notably Makefiles and shell scripts.
+
+* text=auto eol=lf
+
+*.sh      text eol=lf
+*.go      text eol=lf
+Makefile  text eol=lf
+*.yml     text eol=lf
+*.yaml    text eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.gz  binary
+*.zip binary
+*.pdf binary
+*.exe binary
+
+go.sum linguist-generated=true

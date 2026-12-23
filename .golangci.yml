@@ -1,0 +1,102 @@
+# golangci-lint configuration.
+#
+# Deliberately close to the defaults plus a handful of linters that catch real
+# bugs rather than style opinions. Run with: golangci-lint run ./...
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  enable:
+    # Correctness
+    - bodyclose      # HTTP response bodies must be closed
+    - errorlint      # use errors.Is/As instead of == and type assertions
+    - nilerr         # returning nil when err is non-nil
+    - contextcheck   # context is passed through correctly
+    - noctx          # HTTP requests carry a context
+
+    # Clarity
+    - revive         # broad style/correctness linter, replaces golint
+    - misspell
+    - unconvert      # unnecessary type conversions
+    - wastedassign
+    - usestdlibvars  # http.MethodGet over "GET", and the like
+
+    # Security and policy
+    - gosec
+    - depguard       # banned packages: weak or classical-only crypto
+    - forbidigo      # banned calls: panics and exits outside main/tools
+    - nolintlint     # every //nolint names its linter and says why
+
+  exclusions:
+    rules:
+      # Tests get more latitude.
+      - path: _test\.go
+        linters:
+          - gosec
+          - forbidigo
+          - noctx
+      # Entry points and CLI tools may exit and write to stdout/stderr.
+      - path: (^|/)(main\.go$|tools/)
+        linters:
+          - forbidigo
+
+  settings:
+    revive:
+      rules:
+        - name: exported
+          arguments: [checkPrivateReceivers]
+
+    gosec:
+      excludes:
+        # File permissions are handled explicitly where it matters.
+        - G306
+
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+
+    forbidigo:
+      forbid:
+        - pattern: ^panic$
+          msg: return an error (panic only for impossible states, with a comment)
+        - pattern: ^(log\.(Fatal|Panic).*|os\.Exit)$
+          msg: only main.go and tools/ may exit
+
+    depguard:
+      rules:
+        crypto:
+          deny:
+            - pkg: crypto/md5
+              desc: broken hash
+            - pkg: crypto/sha1
+              desc: broken hash
+            - pkg: crypto/des
+              desc: broken cipher
+            - pkg: crypto/rc4
+              desc: broken cipher
+            - pkg: crypto/dsa
+              desc: not quantum-safe
+            - pkg: crypto/rsa
+              desc: use ECDSA P-256 or Ed25519
+            - pkg: golang.org/x/crypto/md4
+              desc: broken hash
+            - pkg: math/rand$
+              desc: use crypto/rand for anything secret, math/rand/v2 otherwise
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+
+  settings:
+    goimports:
+      # Group this module's imports separately from third-party ones.
+      local-prefixes:
+        - github.com/lstandifer/go-mcp-template
+
+issues:
+  # Show every issue rather than the default 3-per-linter sample.
+  max-issues-per-linter: 0
+  max-same-issues: 0

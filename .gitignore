@@ -1,0 +1,54 @@
+# ---- Go build artifacts ----------------------------------------------------
+/go-mcp-template
+/go-mcp-template.exe
+*.o
+*.a
+*.so
+*.dylib
+*.test
+
+/bin/
+/dist/
+
+# Coverage and profiling output
+*.out
+*.prof
+coverage.txt
+coverage.html
+
+# Go workspace files
+go.work
+go.work.sum
+
+# ---- Environment and local configuration -----------------------------------
+.env
+.env.*
+!.env.example
+targets.json
+*.local.json
+
+# Your own prompt templates for local runs (see custom_templates/README.txt)
+/custom_templates/*
+!/custom_templates/README.txt
+
+# ---- Editors and IDEs ------------------------------------------------------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/extensions.json
+.claude/settings.local.json
+.CLAUDE
+*.swp
+*.swo
+*~
+
+# ---- Operating system ------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ---- Tooling ---------------------------------------------------------------
+.golangci-cache/
+tmp/
